@@ -1,0 +1,6 @@
+const CACHE='history-atlas-v1';
+const WORLD='https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js';
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS);try{const r=await fetch(WORLD,{mode:'no-cors'});if(r.ok||r.type==='opaque')await c.put(WORLD,r);}catch(_){} await self.skipWaiting();})());});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('history-atlas-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})());});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(e.request.mode==='navigate'&&u.origin===self.location.origin){e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok){const c=await caches.open(CACHE);await c.put('./index.html',r.clone());}return r;}catch(_){return await caches.match('./index.html');}})());return;}if(u.origin===self.location.origin||e.request.url===WORLD){e.respondWith((async()=>{const c=await caches.open(CACHE);const hit=await c.match(e.request);if(hit)return hit;const r=await fetch(e.request);if(r.ok||r.type==='opaque')await c.put(e.request,r.clone());return r;})());}});
